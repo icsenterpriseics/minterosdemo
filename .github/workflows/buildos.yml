@@ -1,0 +1,68 @@
+name: Build ICS MinterOS DUE ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      ics_office_deb_url:
+        description: "URL optionnelle du .deb ICS Office"
+        required: false
+        default: ""
+      ics_browser_deb_url:
+        description: "URL optionnelle du .deb ICS Browser"
+        required: false
+        default: ""
+      zenmessanger_deb_url:
+        description: "URL optionnelle du .deb ZENMessanger"
+        required: false
+        default: ""
+  push:
+    branches: [ main ]
+    paths:
+      - "build.sh"
+      - ".github/workflows/buildos.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, i386]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap \
+            squashfs-tools \
+            xorriso \
+            mtools \
+            grub-pc-bin \
+            grub-common \
+            binutils \
+            curl
+
+      - name: Build ICS MinterOS (${{ matrix.arch }})
+        env:
+          ICS_OFFICE_DEB_URL: ${{ github.event.inputs.ics_office_deb_url }}
+          ICS_BROWSER_DEB_URL: ${{ github.event.inputs.ics_browser_deb_url }}
+          ZENMESSANGER_DEB_URL: ${{ github.event.inputs.zenmessanger_deb_url }}
+        run: |
+          chmod +x build.sh
+          sudo -E ./build.sh "${{ matrix.arch }}"
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ICS-MinterOS-3.10.55.96-DUE-${{ matrix.arch }}
+          path: |
+            out/*.iso
+            out/*.sha256
+          retention-days: 14
