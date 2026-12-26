@@ -61,7 +61,7 @@ jobs:
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ICS-MinterOS-3.10.55.96-DUE-${{ matrix.arch }}
+          name: ICS-MinterOS-3.10.55.96-ARM-chocolatier-${{ matrix.arch }}
           path: |
             out/*.iso
             out/*.sha256
@@ -74,11 +74,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download all available ISO artifacts
+      - name: Download available ISO artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-assets
-          pattern: ICS-MinterOS-3.10.55.96-DUE-*
+          pattern: ICS-MinterOS-3.10.55.96-ARM-chocolatier-*
 
       - name: Flatten release assets
         run: |
@@ -101,5 +101,5 @@ jobs:
             gh release create "$TAG" release-upload/* \
               --repo "$REPO" \
               --title "$TITLE" \
-              --notes "ICS MinterOS 3.10.55.96 Demo Unit Edition (DUE) - Releases"
+              --notes "ICS MinterOS 3.10.55.96 ARM (codename: chocolatier) - Sans mot de passe + recherche auto drivers"
           fi
