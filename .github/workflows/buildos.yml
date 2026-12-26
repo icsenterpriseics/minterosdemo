@@ -1,4 +1,4 @@
-name: Build ICS MinterOS DUE ISO
+name: Build OS
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ on:
       - ".github/workflows/buildos.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-iso:
@@ -66,3 +66,40 @@ jobs:
             out/*.iso
             out/*.sha256
           retention-days: 14
+
+  publish-release:
+    needs: build-iso
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all available ISO artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: ICS-MinterOS-3.10.55.96-DUE-*
+
+      - name: Flatten release assets
+        run: |
+          mkdir -p release-upload
+          find release-assets -type f \( -name "*.iso" -o -name "*.sha256" \) -exec cp -f {} release-upload/ \;
+          ls -la release-upload
+          test -n "$(ls -A release-upload)"
+
+      - name: Create or update GitHub Release "ICS MinterOS 1"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="ics-minteros-1"
+          TITLE="ICS MinterOS 1"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-upload/* --clobber --repo "$REPO"
+          else
+            gh release create "$TAG" release-upload/* \
+              --repo "$REPO" \
+              --title "$TITLE" \
+              --notes "ICS MinterOS 3.10.55.96 Demo Unit Edition (DUE) - Releases"
+          fi
